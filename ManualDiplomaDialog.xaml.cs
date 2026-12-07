@@ -156,7 +156,7 @@ public partial class ManualDiplomaDialog : Window
             rec.PTitulo = string.IsNullOrWhiteSpace(EdPTitulo.Text) ? BrazilianTextRules.DerivePTitulo(grau, pron) : EdPTitulo.Text.Trim();
             rec.Pronome = pron;
             rec.Portador = string.IsNullOrWhiteSpace(EdPortador.Text) ? BrazilianTextRules.DerivePortador(pron) : EdPortador.Text.Trim();
-            rec.RG = EdRG.Text.Trim();
+            rec.RG = BrazilianTextRules.FormatRgWithEmitter(EdRG.Text, EdRgOrgao.Text, ufRg: null, fallbackUf: uf);
             rec.NaturalidadeCidade = EdCidadeNat.Text.Trim();
             rec.NaturalidadeUF = uf;
             rec.EstadoExtenso = string.IsNullOrWhiteSpace(EdEstado.Text) ? BrazilianTextRules.EstadoPorExtenso(uf) : EdEstado.Text.Trim();
@@ -187,7 +187,7 @@ public partial class ManualDiplomaDialog : Window
 
     private void ClearStudentFieldsForNext()
     {
-        EdNome.Text = ""; EdRA.Text = ""; EdCPF.Text = ""; EdRG.Text = ""; EdNascimento.Text = ""; EdObs.Text = "";
+        EdNome.Text = ""; EdRA.Text = ""; EdCPF.Text = ""; EdRG.Text = ""; EdRgOrgao.Text = ""; EdNascimento.Text = ""; EdObs.Text = "";
         ChkSegundaVia.IsChecked = false;
         EdNome.Focus();
     }

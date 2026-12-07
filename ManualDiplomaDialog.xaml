@@ -102,27 +102,33 @@
 
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.2*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="1.1*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="0.55*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="1.25*"/>
+                                <ColumnDefinition Width="1.15*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="0.75*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="0.95*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="0.52*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="1.15*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="CARTEIRA DE IDENTIDADE (RG) *" Style="{StaticResource FieldLabel}"/>
                                 <TextBox x:Name="EdRG"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
+                                <TextBlock Text="ÓRGÃO EMISSOR (EX: SESP/PR)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdRgOrgao" ToolTip="Se já incluir '/' (ex: SESP/PR), a UF não é duplicada; se informar só o órgão (ex: SESP), a UF é adicionada automaticamente."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
                                 <TextBlock Text="CIDADE NATURAL (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
                                 <TextBox x:Name="EdCidadeNat"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="4">
+                            <StackPanel Grid.Column="6">
                                 <TextBlock Text="UF *" Style="{StaticResource FieldLabel}"/>
                                 <ComboBox x:Name="CmbUF" IsEditable="True" SelectionChanged="CmbUF_SelectionChanged" LostFocus="CmbUF_SelectionChanged"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="6">
+                            <StackPanel Grid.Column="8">
                                 <TextBlock Text="ESTADO POR EXTENSO *" Style="{StaticResource FieldLabel}"/>
                                 <TextBox x:Name="EdEstado" Text="do Paraná"/>
                             </StackPanel>

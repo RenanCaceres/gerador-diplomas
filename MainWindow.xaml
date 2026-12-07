@@ -342,17 +342,17 @@
                         <Border Grid.Row="0" x:Name="PanelEdicaoAluno" Style="{StaticResource CardBorder}" Margin="0,0,0,10" IsEnabled="False">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
-                                        <TextBlock Text="Revisão e Conferência dos Dados" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimary}"/>
-                                        <TextBlock x:Name="TxtRaCpfEdit" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="12,2,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                                        <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="10,0,0,0">
+                                        <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
                                             <CheckBox x:Name="ChkEdSegundaVia" Content="2ª VIA (Arial 8 Negrito)" FontWeight="Bold" Foreground="#7C5810" VerticalAlignment="Center"
                                                       Checked="ChkEdSegundaVia_Changed" Unchecked="ChkEdSegundaVia_Changed"/>
                                         </Border>
-                                        <Button Content="↻ Recarregar do JACAD" Style="{StaticResource SecondaryButton}" Click="BtnRecarregarAlunoJacad_Click" Padding="10,5" FontSize="12"/>
+                                        <Button Content="↻ Recarregar JACAD" Style="{StaticResource SecondaryButton}" Click="BtnRecarregarAlunoJacad_Click" Padding="10,5" FontSize="12"/>
                                     </StackPanel>
+                                    <DockPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Revisão e Conferência dos Dados" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimary}" DockPanel.Dock="Left"/>
+                                        <TextBlock x:Name="TxtRaCpfEdit" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="12,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
                                 </DockPanel>
 
                                 <Grid Margin="0,0,0,8">
@@ -384,17 +384,17 @@
 
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0.9*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="0.55*"/>
-                                        <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="0.85*"/>
                                         <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="1.05*"/>
+                                        <ColumnDefinition Width="0.5*"/>
                                         <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="0.45*"/>
+                                        <ColumnDefinition Width="0.8*"/>
                                         <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="1.25*"/>
+                                        <ColumnDefinition Width="1.3*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="0.42*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="1.15*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="PTÍTULO" Style="{StaticResource FieldLabel}"/>
@@ -412,7 +412,7 @@
                                         <TextBox x:Name="EdPortador" TextChanged="ReviewField_Changed"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="6">
-                                        <TextBlock Text="CARTEIRA DE IDENTIDADE (RG)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBlock Text="CARTEIRA DE IDENTIDADE (RG + ÓRGÃO/UF)" Style="{StaticResource FieldLabel}"/>
                                         <TextBox x:Name="EdRG" TextChanged="ReviewField_Changed"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="8">

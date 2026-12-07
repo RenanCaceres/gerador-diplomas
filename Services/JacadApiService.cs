@@ -64,10 +64,15 @@ public class JacadPerfilDto
     public string? Cpf { get; set; }
     public string? Rg { get; set; }
     public string? RgOrgaoExpedidor { get; set; }
+    public string? RgUf { get; set; }
+    public string? UfRg { get; set; }
+    public string? RgEstadoExpedidor { get; set; }
+    public int? IdEstadoRg { get; set; }
     public string? DataNascimento { get; set; }
     public string? Sexo { get; set; }
     public string? Nacionalidade { get; set; }
     public int? IdCidadeNatural { get; set; }
+    public int? IdCidadeEndereco { get; set; }
 }
 
 public class JacadEstadoDto
@@ -317,6 +322,24 @@ public class JacadApiService
             }
         }
 
+        string ufEnd = "";
+        if (perfil?.IdCidadeEndereco is int idCidEnd && _cidadesById.TryGetValue(idCidEnd, out var cidEnd))
+        {
+            ufEnd = cidEnd.Uf?.Trim().ToUpperInvariant() ?? "";
+            if (string.IsNullOrWhiteSpace(ufEnd) && cidEnd.IdEstado.HasValue && _estadosById.TryGetValue(cidEnd.IdEstado.Value, out var estEnd))
+                ufEnd = estEnd.Sigla?.Trim().ToUpperInvariant() ?? "";
+        }
+
+        string ufRg = perfil?.RgUf ?? perfil?.UfRg ?? perfil?.RgEstadoExpedidor ?? "";
+        if (string.IsNullOrWhiteSpace(ufRg) && perfil?.IdEstadoRg is int idEstRg && _estadosById.TryGetValue(idEstRg, out var estRg))
+            ufRg = estRg.Sigla?.Trim().ToUpperInvariant() ?? "";
+
+        string rgFormatado = BrazilianTextRules.FormatRgWithEmitter(
+            perfil?.Rg,
+            perfil?.RgOrgaoExpedidor,
+            ufRg,
+            !string.IsNullOrWhiteSpace(ufNat) ? ufNat : ufEnd);
+
         var rec = new DiplomaRecord();
         rec.SetSilently(() =>
         {
@@ -332,7 +355,7 @@ public class JacadApiService
             rec.PTitulo = pTitulo;
             rec.Pronome = pronome;
             rec.Portador = portador;
-            rec.RG = perfil?.Rg?.Trim() ?? "";
+            rec.RG = rgFormatado;
             rec.NaturalidadeCidade = cidadeNat;
             rec.NaturalidadeUF = ufNat;
             rec.EstadoExtenso = estadoExtenso;
