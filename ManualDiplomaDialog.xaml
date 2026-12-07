@@ -1,0 +1,215 @@
+<Window x:Class="GeradorDiplomas.ManualDiplomaDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cadastro Manual de Aluno — Gerador de Diplomas"
+        Icon="Assets/app_icon.ico"
+        Width="900" Height="690"
+        MinWidth="820" MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" x:Name="BannerOrigem" Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock x:Name="TxtTituloBanner" Text="INSERÇÃO MANUAL DE DIPLOMA (MODO OFFLINE / SEM JACAD)"
+                           FontWeight="Bold" FontSize="13.5" Foreground="#92400E"/>
+                <TextBlock x:Name="TxtDescBanner"
+                           Text="Preencha os dados do aluno abaixo. Dica: nas datas você pode digitar no formato dd/mm/aaaa (ex: 16/05/1995) que o app converte automaticamente para extenso!"
+                           FontSize="12" Foreground="#78350F" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="1. Dados do Aluno e Curso" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource NavyBrush}" VerticalAlignment="Center"/>
+                            <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4" DockPanel.Dock="Right">
+                                <CheckBox x:Name="ChkSegundaVia" Content="2ª VIA (Arial 8 Negrito)" FontWeight="Bold" Foreground="#7C5810"/>
+                            </Border>
+                        </DockPanel>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.2*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="NOME COMPLETO DO ALUNO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdNome"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="RA (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdRA"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="CPF (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdCPF"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.5*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.8*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.85*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="CURSO *" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbCurso" IsEditable="True" SelectionChanged="CmbCurso_SelectionChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="GRAU / HABILITAÇÃO *" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbGrau" IsEditable="True" SelectionChanged="DeriveGenderFields" LostFocus="DeriveGenderFields">
+                                    <ComboBoxItem Content="Bacharelado" IsSelected="True"/>
+                                    <ComboBoxItem Content="Licenciatura"/>
+                                    <ComboBoxItem Content="Segunda Licenciatura"/>
+                                    <ComboBoxItem Content="Tecnólogo"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="PTÍTULO" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdPTitulo" Text="Bacharel"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="PRONOME" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbPronome" SelectionChanged="DeriveGenderFields">
+                                    <ComboBoxItem Content="o" IsSelected="True"/>
+                                    <ComboBoxItem Content="a"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="8">
+                                <TextBlock Text="PORTADOR(A)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdPortador" Text="portador"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.55*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.25*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="CARTEIRA DE IDENTIDADE (RG) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdRG"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="CIDADE NATURAL (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdCidadeNat"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="UF *" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbUF" IsEditable="True" SelectionChanged="CmbUF_SelectionChanged" LostFocus="CmbUF_SelectionChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="ESTADO POR EXTENSO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdEstado" Text="do Paraná"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="2. Datas (aceita dd/mm/aaaa — converte automaticamente para extenso ao sair do campo)"
+                                   FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="DATA DE NASCIMENTO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdNascimento" LostFocus="DateBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="DATA DE CONCLUSÃO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdConclusao" LostFocus="DateBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="DATA DE COLAÇÃO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdColacao" LostFocus="DateBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="DATA DE EXPEDIÇÃO *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdExpedicao" LostFocus="DateBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="3. Controle no Banco de Dados (Histórico)" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.3*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.8*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="TIPO DE REGISTRO" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbTipo">
+                                    <ComboBoxItem Content="Remessa" IsSelected="True"/>
+                                    <ComboBoxItem Content="Diligência"/>
+                                    <ComboBoxItem Content="2ª Via"/>
+                                    <ComboBoxItem Content="Avulso"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PROTOCOLO / REMESSA" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdProtocolo"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="OBSERVAÇÕES (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="EdObs"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,10,0,10">
+            <CheckBox x:Name="ChkSalvarBancoAgora" IsChecked="True" FontWeight="SemiBold" Foreground="#166534"
+                      Content="Salvar este aluno imediatamente no Banco de Dados (Remoto / Local) além de adicioná-lo ao lote"/>
+        </Border>
+
+        <DockPanel Grid.Row="3" LastChildFill="False">
+            <TextBlock x:Name="TxtContagemManual" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="Fechar / Cancelar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnCancelar_Click"/>
+                <Button Content="+ Salvar e Inserir Outro" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnSalvarEOutro_Click"/>
+                <Button Content="✓ Salvar e Ir para Revisão" Style="{StaticResource SuccessButton}" Click="BtnSalvarEFechar_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

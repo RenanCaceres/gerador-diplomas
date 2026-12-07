@@ -1,0 +1,1238 @@
+<Window x:Class="GeradorDiplomas.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Gerador de Diplomas"
+        Icon="Assets/app_icon.ico"
+        Width="1380" Height="880"
+        MinWidth="1140" MinHeight="730"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Loaded="Window_Loaded">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="66"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="32"/>
+        </Grid.RowDefinitions>
+
+        <!-- ==================== CABEÇALHO ==================== -->
+        <Border Grid.Row="0" Background="{StaticResource NavyBrush}" Padding="18,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                    <Image Source="Assets/app_logo.png" Width="44" Height="44" Margin="0,0,12,0"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtAppTitleHeader" Text="Gerador de Diplomas"
+                                   Foreground="White" FontSize="17.5" FontWeight="Bold"/>
+                        <TextBlock Text="API JACAD V3  •  PostgreSQL Remoto / SQLite Local  •  Impressão 32,00 × 21,40 cm (sem Office)"
+                                   Foreground="#CBD5E1" FontSize="11.5"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                    <Border x:Name="BadgeDbStatus" Background="#1E3A5F" CornerRadius="14" Padding="11,5" Margin="0,0,8,0" Cursor="Hand"
+                            MouseLeftButtonUp="BadgeDbStatus_Click" ToolTip="Motor de banco de dados ativo (clique para configurar servidor PostgreSQL)">
+                        <TextBlock x:Name="TxtDbStatusHeader" Text="● DB: SQLite Local" Foreground="#E2E8F0" FontWeight="SemiBold" FontSize="11.5"/>
+                    </Border>
+                    <Border x:Name="BadgeJacadStatus" Background="#14532D" CornerRadius="14" Padding="11,5" Margin="0,0,8,0" Cursor="Hand"
+                            MouseLeftButtonUp="BadgeJacadStatus_Click" ToolTip="Status da comunicação com a API JACAD (clique para reconectar)">
+                        <TextBlock x:Name="TxtJacadStatusHeader" Text="● JACAD: conectando..." Foreground="#DCFCE7" FontWeight="SemiBold" FontSize="11.5"/>
+                    </Border>
+                    <Border Background="#1E3A5F" CornerRadius="14" Padding="11,5" Margin="0,0,8,0" Cursor="Hand"
+                            MouseLeftButtonUp="BadgeHistorico_Click" ToolTip="Abrir Histórico de Diplomas">
+                        <TextBlock x:Name="TxtHistHeader" Text="Histórico: 0" Foreground="#E2E8F0" FontSize="11.5"/>
+                    </Border>
+                    <Border Background="{StaticResource GoldBrush}" CornerRadius="14" Padding="12,5" Cursor="Hand"
+                            MouseLeftButtonUp="BadgeLote_Click" ToolTip="Ir para Revisão do Lote">
+                        <TextBlock x:Name="TxtLoteHeader" Text="Lote: 0 aluno(s)" Foreground="#0F2A4A" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ==================== ABAS PRINCIPAIS ==================== -->
+        <TabControl x:Name="MainTabs" Grid.Row="1" Margin="14,12,14,10" Background="Transparent" BorderThickness="0"
+                    SelectionChanged="MainTabs_SelectionChanged">
+            <TabControl.Resources>
+                <Style TargetType="TabItem">
+                    <Setter Property="FontSize" Value="13.5"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="Padding" Value="16,10"/>
+                    <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="TabItem">
+                                <Border x:Name="bd" Background="Transparent" BorderThickness="0,0,0,3"
+                                        BorderBrush="Transparent" Padding="{TemplateBinding Padding}" Margin="0,0,6,0" Cursor="Hand">
+                                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource NavyBrush}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource NavyBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="Background" Value="#E2E8F0"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </TabControl.Resources>
+
+            <!-- ==================== ABA 1: BUSCAR ALUNOS ==================== -->
+            <TabItem x:Name="TabBusca" Header="1. Buscar Alunos (JACAD)">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Banner de Modo Offline -->
+                    <Border Grid.Row="0" x:Name="BannerJacadOffline" Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1"
+                            CornerRadius="8" Padding="14,10" Margin="0,0,0,12" Visibility="Collapsed">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" MaxWidth="760">
+                                <TextBlock Text="⚠ API do JACAD indisponível no momento — Modo Manual liberado"
+                                           FontWeight="Bold" FontSize="13.5" Foreground="#92400E"/>
+                                <TextBlock x:Name="TxtJacadOfflineDetalhe"
+                                           Text="Não foi possível se comunicar com o servidor do JACAD. Você pode inserir os alunos manualmente e eles serão impressos e salvos no banco de dados normalmente."
+                                           FontSize="12" Foreground="#78350F" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                                <Button Content="+ Inserir Aluno Manualmente" Style="{StaticResource SuccessButton}" Margin="0,0,8,0"
+                                        Click="BtnInserirManualAba1_Click"/>
+                                <Button Content="↻ Tentar Reconectar" Style="{StaticResource SecondaryButton}"
+                                        Click="BtnReconectarJacad_Click"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Barra de Busca -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.2*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="BUSCAR ALUNO (NOME, RA OU CPF)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtBuscaAluno" KeyDown="TxtBuscaAluno_KeyDown"
+                                         ToolTip="Digite parte do nome, RA ou CPF e pressione Enter"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="FILTRAR POR CURSO (JACAD)" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbFiltroCurso" DisplayMemberPath="DisplayLabel"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="STATUS DO CURSO" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbFiltroStatus">
+                                    <ComboBoxItem Content="TODOS" IsSelected="True"/>
+                                    <ComboBoxItem Content="ATIVO"/>
+                                    <ComboBoxItem Content="CONCLUIDO"/>
+                                    <ComboBoxItem Content="FORMADO"/>
+                                    <ComboBoxItem Content="TRANCADO"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <Button Grid.Column="6" x:Name="BtnBuscar" Content="Buscar no JACAD"
+                                    Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
+                                    Height="35" Click="BtnBuscar_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Tabela de Resultados -->
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="14,10" LastChildFill="False">
+                                <TextBlock x:Name="TxtResultadosResumo" Text="Digite o nome, RA ou CPF do aluno (ou filtre por curso) e clique em Buscar no JACAD."
+                                           Foreground="{StaticResource TextMuted}" FontSize="12.5" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <Button Content="Selecionar Todos" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnSelecionarTodosBusca_Click"/>
+                                    <Button Content="Desmarcar Todos" Style="{StaticResource SecondaryButton}" Click="BtnDesmarcarTodosBusca_Click"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <DataGrid Grid.Row="1" x:Name="GridResultados" AutoGenerateColumns="False"
+                                      CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="False"
+                                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0"
+                                      RowHeaderWidth="0" RowHeight="36" FontSize="13" Background="White"
+                                      BorderThickness="0,1,0,0" BorderBrush="#E2E8F0"
+                                      MouseDoubleClick="GridResultados_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridCheckBoxColumn Header="Sel." Binding="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" Width="46"/>
+                                    <DataGridTextColumn Header="RA" Binding="{Binding Ra}" Width="110" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Nome do Aluno" Binding="{Binding NomeFormatado}" Width="2*" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Curso (JACAD)" Binding="{Binding Curso}" Width="1.4*" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding StatusCurso}" Width="90" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Conclusão" Binding="{Binding ConclusaoCurta}" Width="90" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Colação" Binding="{Binding ColacaoCurta}" Width="90" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Expedição" Binding="{Binding ExpedicaoCurta}" Width="90" IsReadOnly="True"/>
+                                    <DataGridTemplateColumn Header="Histórico" Width="92">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="—"/>
+                                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding JaEmitidoHistorico}" Value="True">
+                                                                    <Setter Property="Text" Value="★ Já feito"/>
+                                                                    <Setter Property="Foreground" Value="#B45309"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="No Lote" Width="85">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="—"/>
+                                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding JaNoLote}" Value="True">
+                                                                    <Setter Property="Text" Value="✓ No lote"/>
+                                                                    <Setter Property="Foreground" Value="#15803D"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+
+                    <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Button x:Name="BtnAdicionarSelecionados" Content="+ Adicionar Selecionados ao Lote"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnAdicionarSelecionados_Click"/>
+                            <Button Content="+ Inserir Aluno Manualmente" Style="{StaticResource SecondaryButton}"
+                                    Click="BtnInserirManualAba1_Click"/>
+                            <TextBlock Text="Dica: duplo clique adiciona. '★ Já feito' indica aluno já no Histórico."
+                                       Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="BtnIrRevisao" Content="Ir para Revisão do Lote (0) →"
+                                Style="{StaticResource SuccessButton}" DockPanel.Dock="Right" Click="BtnIrRevisao_Click"/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== ABA 2: REVISÃO DO LOTE ==================== -->
+            <TabItem x:Name="TabRevisao" Header="2. Revisão do Lote">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="340"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Padding="14,12" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+                                <StackPanel>
+                                    <TextBlock Text="Alunos Selecionados no Lote" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock x:Name="TxtRevisaoContagem" Text="0 alunos no lote" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ListBox Grid.Row="1" x:Name="LstLote" BorderThickness="0" Background="Transparent"
+                                     HorizontalContentAlignment="Stretch" SelectionChanged="LstLote_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10,8" Margin="6,4" CornerRadius="6" BorderThickness="1" BorderBrush="#E2E8F0" Background="White">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                                    <Border Background="#FDF6E7" BorderBrush="#C89B3C" BorderThickness="1" CornerRadius="4" Padding="5,1" DockPanel.Dock="Right" Margin="6,0,0,0">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding BadgeEspecial}" Value="">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding BadgeEspecial}" FontSize="10" FontWeight="Bold" Foreground="#7C5810"/>
+                                                    </Border>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding ChaveGrupoCurso}" FontSize="11.5" Foreground="#475569" Margin="0,2,0,4"/>
+                                                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#DCFCE7"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding TemPendencias}" Value="True">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding StatusRevisao}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#15803D"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding TemPendencias}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#B45309"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border Grid.Row="2" Padding="10" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Background="#F8FAFC">
+                                <WrapPanel HorizontalAlignment="Center">
+                                    <Button Content="+ Manual" Style="{StaticResource SecondaryButton}" Margin="3" Click="BtnAdicionarManual_Click"/>
+                                    <Button Content="Remover" Style="{StaticResource DangerOutlineButton}" Margin="3" Click="BtnRemoverAlunoLote_Click"/>
+                                    <Button Content="Limpar Lote" Style="{StaticResource DangerOutlineButton}" Margin="3" Click="BtnLimparLote_Click"/>
+                                </WrapPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" x:Name="PanelEdicaoAluno" Style="{StaticResource CardBorder}" Margin="0,0,0,10" IsEnabled="False">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                        <TextBlock Text="Revisão e Conferência dos Dados" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimary}"/>
+                                        <TextBlock x:Name="TxtRaCpfEdit" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="12,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <CheckBox x:Name="ChkEdSegundaVia" Content="2ª VIA (Arial 8 Negrito)" FontWeight="Bold" Foreground="#7C5810" VerticalAlignment="Center"
+                                                      Checked="ChkEdSegundaVia_Changed" Unchecked="ChkEdSegundaVia_Changed"/>
+                                        </Border>
+                                        <Button Content="↻ Recarregar do JACAD" Style="{StaticResource SecondaryButton}" Click="BtnRecarregarAlunoJacad_Click" Padding="10,5" FontSize="12"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="0.95*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="NOME COMPLETO NO DIPLOMA" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdNome" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CURSO (EXIBIDO NO DIPLOMA)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdCurso" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="GRAU / TÍTULO" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="EdGrau" IsEditable="True" SelectionChanged="ReviewCombo_Changed" LostFocus="ReviewCombo_LostFocus">
+                                            <ComboBoxItem Content="Bacharelado"/>
+                                            <ComboBoxItem Content="Licenciatura"/>
+                                            <ComboBoxItem Content="Segunda Licenciatura"/>
+                                            <ComboBoxItem Content="Tecnólogo"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="0.9*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="0.55*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="0.85*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="1.05*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="0.45*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="1.25*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="PTÍTULO" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdPTitulo" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="PRONOME" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="EdPronome" SelectionChanged="ReviewCombo_Changed">
+                                            <ComboBoxItem Content="o"/>
+                                            <ComboBoxItem Content="a"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="PORTADOR(A)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdPortador" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="CARTEIRA DE IDENTIDADE (RG)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdRG" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="8">
+                                        <TextBlock Text="UF" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdUF" MaxLength="2" CharacterCasing="Upper" TextChanged="ReviewUf_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="10">
+                                        <TextBlock Text="ESTADO POR EXTENSO (EX: DO PARANÁ)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdEstado" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="NASCIMENTO (POR EXTENSO)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdNascimento" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CONCLUSÃO DO CURSO" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdConclusao" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="COLAÇÃO DE GRAU" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdColacao" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="EXPEDIÇÃO" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="EdExpedicao" TextChanged="ReviewField_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Pré-visualização exata (32,00 × 21,40 cm)" FontWeight="Bold" FontSize="13" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <RadioButton x:Name="RbPrevFrente" Content="Frente" IsChecked="True" Margin="16,0,10,0" VerticalAlignment="Center" Checked="PreviewMode_Changed"/>
+                                        <RadioButton x:Name="RbPrevVerso" Content="Verso do Curso" VerticalAlignment="Center" Checked="PreviewMode_Changed"/>
+                                        <CheckBox x:Name="ChkPrevGuias" Content="Guias de margem" IsChecked="True" Margin="16,0,0,0" VerticalAlignment="Center" Checked="PreviewMode_Changed" Unchecked="PreviewMode_Changed"/>
+                                    </StackPanel>
+                                    <Button Content="🔍 Ampliar" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right" Padding="10,4" FontSize="12" Click="BtnAmpliarPreview_Click"/>
+                                </DockPanel>
+
+                                <Border Grid.Row="1" Background="#E2E8F0" CornerRadius="6" Padding="8">
+                                    <Viewbox Stretch="Uniform">
+                                        <Border Background="White" BorderBrush="#94A3B8" BorderThickness="1">
+                                            <Image x:Name="ImgRevisaoPreview" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                    </Viewbox>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <DockPanel Grid.Row="2" Margin="0,10,0,0" LastChildFill="False">
+                            <TextBlock x:Name="TxtRevisaoAlerta" Foreground="{StaticResource AmberBrush}" FontWeight="SemiBold"
+                                       FontSize="12.5" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                            <Button x:Name="BtnAvancarImpressao" Content="Confirmar Revisão e Ir para Impressão →"
+                                    Style="{StaticResource SuccessButton}" DockPanel.Dock="Right" Click="BtnAvancarImpressao_Click"/>
+                        </DockPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== ABA 3: IMPRESSÃO POR CURSO ==================== -->
+            <TabItem x:Name="TabImpressao" Header="3. Impressão por Curso (Frente → Verso)">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="IMPRESSORA SELECIONADA" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="CmbImpressora" Width="300" SelectionChanged="CmbImpressora_SelectionChanged"/>
+                                    </StackPanel>
+                                    <Button Content="↻" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom" Height="34" Width="36"
+                                            Margin="0,0,14,0" ToolTip="Atualizar lista de impressoras" Click="BtnAtualizarImpressoras_Click"/>
+                                    <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="#E9C97B" BorderThickness="1" CornerRadius="6" Padding="10,6" VerticalAlignment="Bottom">
+                                        <TextBlock Text="📐 32,00 × 21,40 cm (Paisagem)  •  Nativo Windows (sem Office)"
+                                                   Foreground="#7C5810" FontWeight="SemiBold" FontSize="12"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" DockPanel.Dock="Right">
+                                    <Button Content="📁 Exportar PDFs Individuais" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnExportarTodosPdfsIndividuais_Click"/>
+                                    <Button Content="📂 Abrir Pasta PDFs" Style="{StaticResource SecondaryButton}" Click="BtnAbrirPastaPdfs_Click"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="REGISTRO NO HISTÓRICO:" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource NavyBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <ComboBox x:Name="CmbTipoLotePrint" Width="130" Margin="0,0,10,0">
+                                            <ComboBoxItem Content="Remessa" IsSelected="True"/>
+                                            <ComboBoxItem Content="Diligência"/>
+                                            <ComboBoxItem Content="2ª Via"/>
+                                            <ComboBoxItem Content="Avulso"/>
+                                        </ComboBox>
+                                        <TextBlock Text="Protocolo / Nome:" FontSize="12" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox x:Name="TxtProtocoloLotePrint" Width="210" Text="Remessa 00001-2026" Margin="0,0,14,0"/>
+                                        <CheckBox x:Name="ChkAutoRegistrarHistorico" IsChecked="True" VerticalAlignment="Center"
+                                                  Content="Registrar alunos automaticamente no Banco de Dados ao imprimir/exportar"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border x:Name="PanelSemGrupos" Style="{StaticResource CardBorder}" Padding="32" Visibility="Collapsed">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="Nenhum aluno no lote para imprimir." FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Volte para a aba 1 (Buscar Alunos) ou aba 4 (Histórico), adicione os alunos desejados e revise na aba 2."
+                                               FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,6,0,14" HorizontalAlignment="Center"/>
+                                    <Button Content="← Ir para Busca de Alunos" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Click="BtnVoltarBusca_Click"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl x:Name="IcGruposImpressao">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Padding="18">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                                                    <StackPanel DockPanel.Dock="Left">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding ChaveGrupo}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource NavyBrush}"/>
+                                                            <Border Background="#E0E7FF" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Foreground="#1E3A8A" FontWeight="Bold" FontSize="12">
+                                                                    <Run Text="{Binding QuantidadeAlunos, Mode=OneWay}"/><Run Text=" aluno(s)"/>
+                                                                </TextBlock>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding ResumoNomes}" Foreground="{StaticResource TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+
+                                                <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                                                    <Border Background="{StaticResource AmberSoftBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,6">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding TemPendencias}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Foreground="{StaticResource AmberBrush}" FontWeight="SemiBold" FontSize="12">
+                                                            <Run Text="⚠ Atenção: "/><Run Text="{Binding QuantidadePendencias, Mode=OneWay}"/><Run Text=" aluno(s) deste curso ainda possuem campos em branco. Revise na aba 2 antes de imprimir."/>
+                                                        </TextBlock>
+                                                    </Border>
+                                                    <Border Background="#FEE2E2" CornerRadius="6" Padding="10,6">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding TemVersoConfigurado}" Value="False">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Foreground="#B91C1C" FontWeight="SemiBold" FontSize="12"
+                                                                   Text="⚠ Este curso ainda não possui texto de Portarias de Verso configurado (configure na aba 5 → Cursos &amp; Versos)."/>
+                                                    </Border>
+                                                </StackPanel>
+
+                                                <Grid Grid.Row="2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="26"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
+                                                        <StackPanel>
+                                                            <DockPanel Margin="0,0,0,8">
+                                                                <TextBlock Text="PASSO 1 — IMPRIMIR FRENTES" FontWeight="Bold" FontSize="12.5" Foreground="{StaticResource NavyBrush}"/>
+                                                                <TextBlock Text="{Binding StatusFrenteTexto}" FontSize="11.5" FontWeight="SemiBold" DockPanel.Dock="Right" Foreground="#15803D"/>
+                                                            </DockPanel>
+                                                            <TextBlock Text="Imprime os diplomas individuais de todos os alunos deste curso em sequência (32,00 × 21,40 cm)."
+                                                                       FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                                            <WrapPanel>
+                                                                <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" Tag="{Binding}" Click="BtnImprimirFrentesGrupo_Click">
+                                                                    <TextBlock><Run Text="🖨 Imprimir Frentes ("/><Run Text="{Binding QuantidadeAlunos, Mode=OneWay}"/><Run Text=")"/></TextBlock>
+                                                                </Button>
+                                                                <Button Content="📄 Salvar PDF Frentes" Style="{StaticResource SecondaryButton}" Margin="0,0,0,4" Tag="{Binding}" Click="BtnPdfFrentesGrupo_Click"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="1" Text="→" FontSize="22" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                                                    <Border Grid.Column="2" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="14">
+                                                        <StackPanel>
+                                                            <DockPanel Margin="0,0,0,8">
+                                                                <TextBlock Text="PASSO 2 — VIRAR FOLHAS E IMPRIMIR VERSOS" FontWeight="Bold" FontSize="12.5" Foreground="{StaticResource GreenBrush}"/>
+                                                                <TextBlock Text="{Binding StatusVersoTexto}" FontSize="11.5" FontWeight="SemiBold" DockPanel.Dock="Right" Foreground="#15803D"/>
+                                                            </DockPanel>
+                                                            <TextBlock Text="Após virar o bloco de folhas na impressora, imprima o verso padrão deste curso na quantidade de alunos:"
+                                                                       FontSize="12" Foreground="#166534" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                                            <WrapPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="Cópias:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                                <TextBox Text="{Binding CopiasVerso, UpdateSourceTrigger=PropertyChanged}" Width="48" HorizontalContentAlignment="Center" Margin="0,0,10,4"/>
+                                                                <Button Style="{StaticResource SuccessButton}" Margin="0,0,8,4" Tag="{Binding}" Click="BtnImprimirVersosGrupo_Click">
+                                                                    <TextBlock><Run Text="🖨 Imprimir Verso ("/><Run Text="{Binding CopiasVerso, Mode=OneWay}"/><Run Text="x)"/></TextBlock>
+                                                                </Button>
+                                                                <Button Content="📄 PDF Verso" Style="{StaticResource SecondaryButton}" Margin="0,0,6,4" Tag="{Binding}" Click="BtnPdfVersoGrupo_Click"/>
+                                                                <Button Content="👁 Ver" Style="{StaticResource SecondaryButton}" Margin="0,0,0,4" Tag="{Binding}" Click="BtnVerVersoGrupo_Click"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== ABA 4: HISTÓRICO (BANCO REMOTO / LOCAL) ==================== -->
+            <TabItem x:Name="TabHistorico" Header="4. Histórico (Banco de Dados)">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <UniformGrid Grid.Row="0" Columns="5" Margin="0,0,0,10">
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,8,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="TOTAL DE REGISTROS" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="StatTotalRegistros" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource NavyBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="4,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="ALUNOS ÚNICOS" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="StatAlunosUnicos" Text="0" FontSize="22" FontWeight="Bold" Foreground="#1D4ED8"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="4,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="REMESSAS (PROTOCOLOS)" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="StatRemessas" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource GreenBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="4,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="DILIGÊNCIAS" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="StatDiligencias" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AmberBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="8,0,0,0" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="PENDENTES NO JACAD" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="StatPendentesJacad" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.3*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="PESQUISAR NO HISTÓRICO (NOME, RG, RA OU PROTOCOLO)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtBuscaHistorico" TextChanged="HistFilter_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="TIPO" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbHistTipo" SelectionChanged="HistFilter_Changed">
+                                    <ComboBoxItem Content="TODOS" IsSelected="True"/>
+                                    <ComboBoxItem Content="Remessa"/>
+                                    <ComboBoxItem Content="Diligência"/>
+                                    <ComboBoxItem Content="2ª Via"/>
+                                    <ComboBoxItem Content="Histórico"/>
+                                    <ComboBoxItem Content="Avulso"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="REMESSA / PROTOCOLO" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbHistRemessa" SelectionChanged="HistFilter_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="CURSO" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="CmbHistCurso" SelectionChanged="HistFilter_Changed"/>
+                            </StackPanel>
+                            <Button Grid.Column="8" x:Name="BtnImportarOrganizar" Content="🔄 Sincronizar &amp; Organizar Pasta"
+                                    Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Height="35"
+                                    Click="BtnImportarOrganizar_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="14,8" LastChildFill="False">
+                                <TextBlock x:Name="TxtHistResumoLista" Text="Clique duplo em qualquer aluno para gerar o modelo novamente ou abrir como Diligência."
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                <TextBlock x:Name="TxtHistDbEngine" Text="Origem: SQLite Local" Foreground="#1D4ED8" FontWeight="SemiBold"
+                                           FontSize="11.5" VerticalAlignment="Center" DockPanel.Dock="Right"/>
+                            </DockPanel>
+
+                            <DataGrid Grid.Row="1" x:Name="GridHistorico" AutoGenerateColumns="False"
+                                      CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                                      SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0"
+                                      RowHeaderWidth="0" RowHeight="34" FontSize="12.5" Background="White"
+                                      BorderThickness="0,1,0,0" BorderBrush="#E2E8F0"
+                                      MouseDoubleClick="GridHistorico_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Tipo" Width="92">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#E2E8F0"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding TipoRegistro}" Value="Remessa">
+                                                                    <Setter Property="Background" Value="#DCFCE7"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding TipoRegistro}" Value="Diligência">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding TipoRegistro}" Value="2ª Via">
+                                                                    <Setter Property="Background" Value="#FDF6E7"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding TipoRegistro}" FontSize="11" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#334155"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding TipoRegistro}" Value="Remessa">
+                                                                        <Setter Property="Foreground" Value="#15803D"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding TipoRegistro}" Value="Diligência">
+                                                                        <Setter Property="Foreground" Value="#B45309"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding TipoRegistro}" Value="2ª Via">
+                                                                        <Setter Property="Foreground" Value="#7C5810"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Remessa / Protocolo" Binding="{Binding RemessaProtocolo}" Width="155"/>
+                                    <DataGridTextColumn Header="Curso / Grau" Binding="{Binding CursoGrau}" Width="1.25*"/>
+                                    <DataGridTextColumn Header="Nome do Aluno" Binding="{Binding Nome}" Width="1.8*"/>
+                                    <DataGridTextColumn Header="RG" Binding="{Binding RG}" Width="125"/>
+                                    <DataGridTextColumn Header="Expedição" Binding="{Binding ExpedicaoExtenso}" Width="140"/>
+                                    <DataGridTextColumn Header="2ª Via" Binding="{Binding SegundaViaTexto}" Width="60"/>
+                                    <DataGridTextColumn Header="Status JACAD" Binding="{Binding StatusJacad}" Width="150"/>
+                                    <DataGridTextColumn Header="Alterações / Obs." Binding="{Binding ResumoAlteracoes}" Width="1.4*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+
+                    <DockPanel Grid.Row="3" Margin="0,10,0,0" LastChildFill="False">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Button Content="📄 Abrir / Reemitir ou Diligência" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnAbrirHistoricoSelecionado_Click"/>
+                            <Button Content="🔍 Validar Correção no JACAD" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnValidarJacadHistorico_Click"/>
+                            <Button Content="✓ Marcar Atualizado no JACAD" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnMarcarAtualizadoJacad_Click"/>
+                            <Button Content="📋 Copiar Correções" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnCopiarCorrecoesHistorico_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button Content="📂 Abrir Pasta Base" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnAbrirPastaDiplomas_Click"/>
+                            <Button Content="Excluir Registro" Style="{StaticResource DangerOutlineButton}" Click="BtnExcluirHistorico_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== ABA 5: CONFIGURAÇÕES ==================== -->
+            <TabItem x:Name="TabConfig" Header="5. Configurações">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TabControl x:Name="ConfigSubTabs" Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" Padding="16">
+
+                        <!-- SUB-ABA: BANCO DE DADOS REMOTO (POSTGRESQL) -->
+                        <TabItem x:Name="SubTabDb" Header="Banco de Dados (Servidor)">
+                            <StackPanel MaxWidth="800" HorizontalAlignment="Left" Margin="4">
+                                <TextBlock Text="Banco de Dados Remoto (PostgreSQL) + Contingência Local (SQLite)" FontSize="15" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,8"/>
+                                <TextBlock Text="Informe a DATABASE_URL do seu servidor PostgreSQL (VPS, Docker, Supabase ou Neon) ou configure via arquivo .env. Quando conectado, todas as estações consultam o mesmo banco em tempo real; se ficar sem internet, o app cai automaticamente no SQLite local."
+                                           TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,0,0,14"/>
+
+                                <TextBlock Text="DATABASE_URL DO SERVIDOR POSTGRESQL (CRIPTOGRAFADO VIA WINDOWS DPAPI)" Style="{StaticResource FieldLabel}"/>
+                                <PasswordBox x:Name="CfgDatabaseUrl" Margin="0,0,0,6"
+                                             ToolTip="Exemplo: postgresql://diplomas_app:sua_senha@ip-do-servidor:5432/gerador_diplomas?sslmode=prefer"/>
+                                <TextBlock Text="Exemplo: postgresql://diplomas_app:senha@ip-do-servidor:5432/gerador_diplomas?sslmode=prefer"
+                                           FontSize="11.5" Foreground="#64748B" Margin="0,0,0,14"/>
+
+                                <WrapPanel Margin="0,0,0,14">
+                                    <Button Content="🔌 Testar e Conectar PostgreSQL" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" Click="BtnTestarDbRemoto_Click"/>
+                                    <Button Content="⬆ Migrar Histórico Local → Servidor" Style="{StaticResource SuccessButton}" Margin="0,0,8,6" Click="BtnMigrarLocalParaRemoto_Click"/>
+                                    <Button Content="⬇ Baixar Backup do Servidor → Local" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="BtnBaixarRemotoParaLocal_Click"/>
+                                </WrapPanel>
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12">
+                                    <TextBlock x:Name="TxtStatusDbConfig" Text="Verificando motor de banco de dados..." TextWrapping="Wrap" Foreground="#334155" FontSize="12.5"/>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
+
+                        <!-- SUB-ABA: JACAD -->
+                        <TabItem Header="Conexão JACAD">
+                            <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="4">
+                                <TextBlock Text="Configuração da API REST V3 (SWA.JACAD)" FontSize="15" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,12"/>
+
+                                <TextBlock Text="URL BASE DO JACAD" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CfgJacadUrl" Margin="0,0,0,12"/>
+
+                                <TextBlock Text="TOKEN DE ACESSO DA API (ARMAZENADO CRIPTOGRAFADO COM WINDOWS DPAPI)" Style="{StaticResource FieldLabel}"/>
+                                <PasswordBox x:Name="CfgJacadToken" Margin="0,0,0,12"/>
+
+                                <TextBlock Text="ENDPOINT DE ATUALIZAÇÃO DE DILIGÊNCIA NO JACAD (OPCIONAL)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CfgJacadUpdateUrl" Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <Button Content="Testar Conexão JACAD" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Click="BtnTestarConexao_Click"/>
+                                    <Button Content="Sincronizar Cache de Cidades e Estados" Style="{StaticResource SecondaryButton}" Click="BtnSyncCidades_Click"/>
+                                </StackPanel>
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12">
+                                    <TextBlock x:Name="TxtStatusJacadConfig" Text="Cache local de cidades permite traduzir a naturalidade instantaneamente." TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5"/>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
+
+                        <!-- SUB-ABA: ASSINATURAS E FRENTE -->
+                        <TabItem Header="Assinaturas &amp; Frente">
+                            <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="4">
+                                <TextBlock Text="Assinaturas e Cabeçalho Configuráveis da Frente do Diploma" FontSize="15" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,14"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="CABEÇALHO — LINHA 1" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgInstL1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CABEÇALHO — LINHA 2" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgInstL2"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="TEXTO DE ABERTURA (DIRETORIA)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgDiretoriaTexto"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CIDADE NA DATA DE EXPEDIÇÃO" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgCidadeExp"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Assinatura Esquerda (Secretaria)" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.6*"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="NOME COMPLETO" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="CfgSecNome"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="CARGO" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="CfgSecCargo"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                                    <StackPanel>
+                                        <TextBlock Text="Assinatura Direita (Direção)" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.6*"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="NOME COMPLETO" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="CfgDirNome"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="CARGO" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="CfgDirCargo"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
+
+                        <!-- SUB-ABA: CURSOS & PORTARIAS -->
+                        <TabItem Header="Cursos &amp; Versos (Portarias)">
+                            <Grid Margin="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="270"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <DockPanel Grid.Column="0">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                        <Button Content="+ Novo Curso" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Click="BtnNovoCursoConfig_Click"/>
+                                        <Button Content="Remover" Style="{StaticResource DangerOutlineButton}" Click="BtnRemoverCursoConfig_Click"/>
+                                    </StackPanel>
+                                    <ListBox x:Name="LstCursosConfig" BorderBrush="{StaticResource BorderBrushLight}" SelectionChanged="LstCursosConfig_SelectionChanged">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="4,4">
+                                                    <TextBlock Text="{Binding NomeDiploma}" FontWeight="SemiBold" FontSize="13"/>
+                                                    <TextBlock FontSize="11" Foreground="#64748B">
+                                                        <Run Text="{Binding GrauPadrao}"/><Run Text="  (IDs JACAD: "/><Run Text="{Binding JacadCursoIds}"/><Run Text=")"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+
+                                <StackPanel Grid.Column="2" x:Name="PanelCursoConfigEdicao" IsEnabled="False">
+                                    <DockPanel Margin="0,0,0,10">
+                                        <TextBlock Text="Mapeamento do Curso e Texto do Verso" FontWeight="Bold" FontSize="14" Foreground="{StaticResource NavyBrush}" VerticalAlignment="Center"/>
+                                        <Button Content="👁 Visualizar Verso deste Curso" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right" Click="BtnPreviewCursoConfig_Click"/>
+                                    </DockPanel>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.2*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="0.9*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="0.9*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="NOME LIMPO NO DIPLOMA (FRENTE)" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgCurNome"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="GRAU PADRÃO" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="CfgCurGrau" IsEditable="True">
+                                                <ComboBoxItem Content="Bacharelado"/>
+                                                <ComboBoxItem Content="Licenciatura"/>
+                                                <ComboBoxItem Content="Segunda Licenciatura"/>
+                                                <ComboBoxItem Content="Tecnólogo"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="IDs NO JACAD (EX: 12,14)" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgCurIds"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="TÍTULO DO CURSO NA CAIXA DO VERSO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgCurVersoTitulo"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="GRAU NA CAIXA DO VERSO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgCurVersoGrau"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="PORTARIAS (AUTORIZAÇÃO, RECONHECIMENTO E RENOVAÇÃO — CAIXA 2 DO VERSO)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CfgCurPortarias" Height="110" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" Margin="0,0,0,10"/>
+
+                                    <Button Content="Aplicar Alterações neste Curso" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="BtnAplicarCursoConfig_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- SUB-ABA: VERSO INSTITUIÇÃO & REGISTRADORA -->
+                        <TabItem Header="Verso — Instituição &amp; Registro">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="4">
+                                    <TextBlock Text="Caixa 1 do Verso — Instituição / Mantenedora" FontSize="14" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="NOME DA INSTITUIÇÃO" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CfgVInst" Margin="0,0,0,8"/>
+                                    <TextBlock Text="MANTENEDORA" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CfgVMant" Margin="0,0,0,8"/>
+                                    <TextBlock Text="CNPJ" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CfgVCnpj" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="RECREDENCIAMENTO — LINHA 1" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRec1"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="RECREDENCIAMENTO — LINHA 2 (D.O.U.)" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRec2"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Caixa 3 do Verso — Instituição Registradora (Configurável)" FontSize="14" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="UNIVERSIDADE REGISTRADORA" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CfgVRegTit" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="SUBTÍTULO LINHA 1 (LEI ESTADUAL)" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegSub1"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="SUBTÍTULO LINHA 2 (DECRETO / CNPJ)" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegSub2"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="PRÓ-REITORIA" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegPro"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="RESOLUÇÃO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegRes"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="CIDADE / DATA DO REGISTRO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegCid"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="NOME DA DIREÇÃO DE REGISTRO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegDir"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.4*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="CARGO" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegCargo"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="SETOR" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegSetor"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="PORTARIA VIGENTE" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="CfgVRegPort"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- SUB-ABA: IMPRESSÃO, PASTAS E CALIBRAÇÃO -->
+                        <TabItem Header="Impressão, Pastas &amp; Calibração (mm)">
+                            <StackPanel MaxWidth="740" HorizontalAlignment="Left" Margin="4">
+                                <TextBlock Text="Calibração Fina de Posição (em milímetros) e Pastas do Sistema" FontSize="15" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10"/>
+                                <TextBlock Text="O aplicativo já usa exatamente 32,00 × 21,40 cm e compensa a margem física da impressora. Se o puxador de papel deslocar alguns milímetros, ajuste abaixo:"
+                                           TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,0,0,14"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="FRENTE — X (MM)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgFrenteOffX"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="FRENTE — Y (MM)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgFrenteOffY"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="VERSO — X (MM)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgVersoOffX"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="VERSO — Y (MM)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CfgVersoOffY"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="PASTA BASE DE DIPLOMAS (HISTÓRICO E ORGANIZAÇÃO DE REMESSAS / DILIGÊNCIAS)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CfgPastaHistorico" Margin="0,0,0,10"/>
+
+                                <TextBlock Text="PASTA PADRÃO PARA EXPORTAÇÃO DE PDFs" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CfgPastaPdf" Margin="0,0,0,14"/>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="🖨 Imprimir Teste (Frente)" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Click="BtnImprimirTesteFrente_Click"/>
+                                    <Button Content="🖨 Imprimir Teste (Verso)" Style="{StaticResource SecondaryButton}" Click="BtnImprimirTesteVerso_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
+
+                    <DockPanel Grid.Row="1" Margin="0,10,0,0" LastChildFill="False">
+                        <TextBlock Text="Todas as alterações nas configurações são salvas de forma criptografada localmente (Windows DPAPI)."
+                                   Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                        <Button Content="💾 Salvar Configurações" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right" Click="BtnSalvarConfig_Click"/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- ==================== BARRA DE STATUS ==================== -->
+        <Border Grid.Row="2" Background="#E2E8F0" Padding="16,0">
+            <DockPanel LastChildFill="False">
+                <TextBlock x:Name="TxtStatusBar" Text="Pronto." Foreground="#334155" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                <ProgressBar x:Name="PbStatus" Width="180" Height="12" IsIndeterminate="True" Visibility="Collapsed"
+                             VerticalAlignment="Center" DockPanel.Dock="Right"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
