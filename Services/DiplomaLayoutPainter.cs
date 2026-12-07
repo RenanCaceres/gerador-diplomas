@@ -19,7 +19,7 @@ public static class DiplomaLayoutPainter
 {
     public const float PageWidthMm = 320.0f;
     public const float PageHeightMm = 214.0f;
-    private const float FrontCenterXMm = 147.5f;
+    private const float FrontCenterXMm = 157.0f;
     private const float FrontMaxTextWidthMm = 222.0f;
 
     public static void DrawFront(IDiplomaCanvas canvas, DiplomaRecord aluno, AppSettings cfg, bool showGuides = false)
@@ -28,7 +28,7 @@ public static class DiplomaLayoutPainter
         float oy = (float)cfg.FrenteOffsetYMm;
 
         if (showGuides)
-            canvas.DrawGuideRectMm(34f + ox, 43f + oy, 226f, 124f);
+            canvas.DrawGuideRectMm(43.5f + ox, 43f + oy, 226f, 124f);
 
         float cx = FrontCenterXMm + ox;
 
@@ -37,7 +37,7 @@ public static class DiplomaLayoutPainter
 
         // Marcação opcional de 2ª VIA (Arial 8pt Negrito) posicionada no espaço livre entre o título e o brasão/logo superior direito
         if (aluno.SegundaVia)
-            DrawCenteredAutoFit(canvas, "2ª VIA", "Arial", 8f, true, false, 211.0f + ox, 60.50f + oy, 1.00f, 24f);
+            DrawCenteredAutoFit(canvas, "2ª VIA", "Arial", 8f, true, false, 220.5f + ox, 60.50f + oy, 1.00f, 24f);
 
         DrawCenteredAutoFit(canvas, cfg.DiretoriaTexto, "Arial", 14f, false, false, cx, 68.30f + oy, 0.89f, FrontMaxTextWidthMm);
         DrawCenteredAutoFit(canvas, "no uso de suas atribuições e tendo em vista a conclusão do Curso de Graduação em", "Arial", 14f, false, false, cx, 73.70f + oy, 0.89f, FrontMaxTextWidthMm);
@@ -67,18 +67,18 @@ public static class DiplomaLayoutPainter
         DrawCenteredAutoFit(canvas, $"{cidade}, {aluno.ExpedicaoExtenso}", "Arial", 12f, false, false, cx, 136.20f + oy, 1.00f, FrontMaxTextWidthMm);
 
         // Assinaturas configuráveis (alinhadas simetricamente ao eixo central da moldura e acima do ornamento inferior)
-        float leftSigCenterX = 81.5f + ox;
+        float leftSigCenterX = 91.0f + ox;
         float sigLineY = 144.80f + oy;
         canvas.DrawLineMm(leftSigCenterX - 33.0f, sigLineY, leftSigCenterX + 33.0f, sigLineY, 0.65f);
         DrawCenteredAutoFit(canvas, cfg.SecretarioNome, "Arial", 10f, false, false, leftSigCenterX, 148.80f + oy, 1.0f, 88f);
         DrawCenteredAutoFit(canvas, cfg.SecretarioCargo, "Arial", 10f, false, false, leftSigCenterX, 152.70f + oy, 1.0f, 88f);
 
-        float rightSigCenterX = 213.5f + ox;
+        float rightSigCenterX = 223.0f + ox;
         canvas.DrawLineMm(rightSigCenterX - 31.0f, sigLineY, rightSigCenterX + 31.0f, sigLineY, 0.65f);
         DrawCenteredAutoFit(canvas, cfg.DiretorNome, "Arial", 10f, false, false, rightSigCenterX, 148.80f + oy, 1.0f, 88f);
         DrawCenteredAutoFit(canvas, cfg.DiretorCargo, "Arial", 10f, false, false, rightSigCenterX, 152.70f + oy, 1.0f, 88f);
 
-        float dipCenterX = 147.5f + ox;
+        float dipCenterX = 157.0f + ox;
         float dipLineY = 156.60f + oy;
         canvas.DrawLineMm(dipCenterX - 33.0f, dipLineY, dipCenterX + 33.0f, dipLineY, 0.65f);
         DrawCenteredAutoFit(canvas, $"Diplomad{pron}", "Arial", 10f, false, false, dipCenterX, 160.60f + oy, 1.0f, 70f);
