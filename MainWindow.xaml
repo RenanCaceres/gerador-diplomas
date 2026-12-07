@@ -501,18 +501,22 @@
 
                     <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
-                            <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                            <DockPanel LastChildFill="False" Margin="0,0,0,8">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
-                                    <StackPanel Margin="0,0,10,0">
+                                    <StackPanel Margin="0,0,8,0">
                                         <TextBlock Text="IMPRESSORA SELECIONADA" Style="{StaticResource FieldLabel}"/>
-                                        <ComboBox x:Name="CmbImpressora" Width="300" SelectionChanged="CmbImpressora_SelectionChanged"/>
+                                        <ComboBox x:Name="CmbImpressora" Width="280" SelectionChanged="CmbImpressora_SelectionChanged"/>
                                     </StackPanel>
                                     <Button Content="↻" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom" Height="34" Width="36"
-                                            Margin="0,0,14,0" ToolTip="Atualizar lista de impressoras" Click="BtnAtualizarImpressoras_Click"/>
-                                    <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="#E9C97B" BorderThickness="1" CornerRadius="6" Padding="10,6" VerticalAlignment="Bottom">
-                                        <TextBlock Text="📐 32,00 × 21,40 cm (Paisagem)  •  Nativo Windows (sem Office)"
-                                                   Foreground="#7C5810" FontWeight="SemiBold" FontSize="12"/>
-                                    </Border>
+                                            Margin="0,0,8,0" ToolTip="Atualizar impressoras e recarregar preferências do Windows" Click="BtnAtualizarImpressoras_Click"/>
+                                    <Button x:Name="BtnPreferenciasImpressora" Content="⚙ Preferências da Impressora..." Style="{StaticResource PrimaryButton}"
+                                            VerticalAlignment="Bottom" Height="34" Margin="0,0,8,0"
+                                            ToolTip="Abrir Preferências de Impressão nativas (Tipo de Papel, Papel Grosso/Matte, Qualidade Alta)"
+                                            Click="BtnPreferenciasImpressora_Click"/>
+                                    <Button x:Name="BtnResetPrefsImpressora" Content="↺ Padrão Windows" Style="{StaticResource SecondaryButton}"
+                                            VerticalAlignment="Bottom" Height="34" Visibility="Collapsed"
+                                            ToolTip="Descartar ajuste da sessão e voltar a ler diretamente das Preferências do Windows"
+                                            Click="BtnResetPrefsImpressora_Click"/>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" DockPanel.Dock="Right">
@@ -520,6 +524,15 @@
                                     <Button Content="📂 Abrir Pasta PDFs" Style="{StaticResource SecondaryButton}" Click="BtnAbrirPastaPdfs_Click"/>
                                 </StackPanel>
                             </DockPanel>
+
+                            <Border Background="{StaticResource GoldSoftBrush}" BorderBrush="#E9C97B" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,10">
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock x:Name="TxtPrinterPrefsSummary" Text="Preferências ativas: carregando..."
+                                               Foreground="#7C5810" FontWeight="SemiBold" FontSize="12" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Orientação Paisagem automática  •  100% nativo Windows (sem Office)"
+                                               Foreground="#92400E" FontSize="11.5" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
 
                             <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
                                 <DockPanel LastChildFill="False">

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using GeradorDiplomas.Models;
 using GeradorDiplomas.Services;
 using Microsoft.Win32;
@@ -587,7 +588,11 @@ public partial class MainWindow : Window
             if (_lote.Count > 0 && LstLote.SelectedItem == null) LstLote.SelectedIndex = 0;
             else RefreshReviewPreview();
         }
-        else if (MainTabs.SelectedItem == TabImpressao) RebuildPrintGroups();
+        else if (MainTabs.SelectedItem == TabImpressao)
+        {
+            RebuildPrintGroups();
+            RefreshPrinterPrefsSummary();
+        }
         else if (MainTabs.SelectedItem == TabHistorico) { RefreshHistoryFilterDropdowns(); RefreshHistoryView(); }
     }
 
@@ -598,10 +603,61 @@ public partial class MainWindow : Window
         string target = !string.IsNullOrWhiteSpace(_settings.ImpressoraPadrao) && printers.Contains(_settings.ImpressoraPadrao) ? _settings.ImpressoraPadrao : _output.GetDefaultPrinterName();
         if (!string.IsNullOrWhiteSpace(target) && printers.Contains(target)) CmbImpressora.SelectedItem = target;
         else if (printers.Count > 0) CmbImpressora.SelectedIndex = 0;
+        RefreshPrinterPrefsSummary();
     }
 
-    private void BtnAtualizarImpressoras_Click(object sender, RoutedEventArgs e) { LoadPrinters(); SetStatus("Lista de impressoras atualizada."); }
-    private void CmbImpressora_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (CmbImpressora.SelectedItem is string p) _settings.ImpressoraPadrao = p; }
+    private void RefreshPrinterPrefsSummary()
+    {
+        if (TxtPrinterPrefsSummary == null) return;
+        string p = SelectedPrinterName;
+        TxtPrinterPrefsSummary.Text = string.IsNullOrWhiteSpace(p)
+            ? "Selecione uma impressora para ver as preferências ativas."
+            : $"🖨 Preferências ativas: {_output.GetActivePrinterPreferencesSummary(p)}";
+        if (BtnResetPrefsImpressora != null)
+            BtnResetPrefsImpressora.Visibility = _output.HasSessionPreferencesOverride(p) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnAtualizarImpressoras_Click(object sender, RoutedEventArgs e)
+    {
+        _output.ClearSessionPreferencesOverride(SelectedPrinterName);
+        LoadPrinters();
+        SetStatus("Lista de impressoras e preferências do Windows recarregadas.");
+    }
+
+    private void BtnPreferenciasImpressora_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(SelectedPrinterName))
+        {
+            MessageBox.Show("Selecione uma impressora primeiro.", "Impressora", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (_output.OpenPrinterPreferencesDialog(hwnd, SelectedPrinterName))
+            {
+                RefreshPrinterPrefsSummary();
+                SetStatus($"✓ Preferências atualizadas para {SelectedPrinterName}: {_output.GetActivePrinterPreferencesSummary(SelectedPrinterName)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Não foi possível abrir as preferências da impressora:\n{ex.Message}", "Preferências", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void BtnResetPrefsImpressora_Click(object sender, RoutedEventArgs e)
+    {
+        _output.ClearSessionPreferencesOverride(SelectedPrinterName);
+        RefreshPrinterPrefsSummary();
+        SetStatus($"Preferências de {SelectedPrinterName} sincronizadas novamente com o padrão do Windows.");
+    }
+
+    private void CmbImpressora_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbImpressora.SelectedItem is string p) _settings.ImpressoraPadrao = p;
+        RefreshPrinterPrefsSummary();
+    }
     private string SelectedPrinterName => CmbImpressora.SelectedItem as string ?? "";
 
     private void RebuildPrintGroups()
@@ -645,12 +701,18 @@ public partial class MainWindow : Window
         if ((sender as FrameworkElement)?.Tag is not CoursePrintGroup group) return;
         if (string.IsNullOrWhiteSpace(SelectedPrinterName)) { MessageBox.Show("Selecione uma impressora.", "Impressora", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         if (group.TemPendencias && MessageBox.Show($"{group.QuantidadePendencias} aluno(s) têm campos em branco. Imprimir mesmo assim?", "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        if (MessageBox.Show($"Imprimir FRENTE de {group.QuantidadeAlunos} diploma(s) — {group.ChaveGrupo}\nImpressora: {SelectedPrinterName}\nPapel: 32,00 × 21,40 cm (Paisagem)", "Passo 1 — Frentes", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        string prefsDesc = _output.GetActivePrinterPreferencesSummary(SelectedPrinterName);
+        if (MessageBox.Show($"Imprimir FRENTE de {group.QuantidadeAlunos} diploma(s) — {group.ChaveGrupo}\nImpressora: {SelectedPrinterName}\nPreferências: {prefsDesc}\nOrientação: Paisagem", "Passo 1 — Frentes", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         try
         {
             SetBusy(true, $"Enviando {group.QuantidadeAlunos} frente(s) para {SelectedPrinterName}...");
-            _output.PrintFrontBatch(group.Alunos, _settings, SelectedPrinterName, $"Diplomas Frente - {group.ChaveGrupo}");
+            bool sent = _output.PrintFrontBatch(group.Alunos, _settings, SelectedPrinterName, $"Diplomas Frente - {group.ChaveGrupo}");
+            if (!sent)
+            {
+                SetBusy(false, "Impressão cancelada pelo usuário.");
+                return;
+            }
             group.FrenteImpressa = true;
             RegisterBatchInHistoryIfEnabled(group.Alunos, $"Impresso em {SelectedPrinterName}");
             SetBusy(false, $"Frentes enviadas! Vire as {group.QuantidadeAlunos} folha(s) para o Passo 2 (Verso).");
@@ -665,12 +727,18 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(SelectedPrinterName)) { MessageBox.Show("Selecione uma impressora.", "Impressora", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         var cfgCourse = group.CourseConfig ?? new CourseMapping { NomeDiploma = group.CursoNome, GrauPadrao = group.Grau, VersoCursoTitulo = group.CursoNome, VersoGrauTitulo = group.Grau };
         if (string.IsNullOrWhiteSpace(cfgCourse.VersoPortarias) && MessageBox.Show($"O curso {group.ChaveGrupo} não possui Portarias de Verso configuradas. Imprimir mesmo assim?", "Aviso", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        if (MessageBox.Show($"Imprimir VERSO — {group.ChaveGrupo}\nCópias: {group.CopiasVerso}\nImpressora: {SelectedPrinterName}", "Passo 2 — Versos", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        string prefsDesc = _output.GetActivePrinterPreferencesSummary(SelectedPrinterName);
+        if (MessageBox.Show($"Imprimir VERSO — {group.ChaveGrupo}\nCópias: {group.CopiasVerso}\nImpressora: {SelectedPrinterName}\nPreferências: {prefsDesc}", "Passo 2 — Versos", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         try
         {
             SetBusy(true, $"Enviando {group.CopiasVerso} verso(s) para {SelectedPrinterName}...");
-            _output.PrintVerso(cfgCourse, _settings, SelectedPrinterName, group.CopiasVerso);
+            bool sent = _output.PrintVerso(cfgCourse, _settings, SelectedPrinterName, group.CopiasVerso);
+            if (!sent)
+            {
+                SetBusy(false, "Impressão cancelada pelo usuário.");
+                return;
+            }
             group.VersoImpresso = true;
             SetBusy(false, $"Versos ({group.CopiasVerso}x) enviados com sucesso!");
         }

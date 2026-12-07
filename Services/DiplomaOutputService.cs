@@ -132,8 +132,36 @@ internal sealed class PdfDiplomaCanvas : IDiplomaCanvas
 public class DiplomaOutputService
 {
     private static bool _fontResolverInitialized;
+    private readonly Dictionary<string, byte[]> _sessionDevModes = new(StringComparer.OrdinalIgnoreCase);
 
     public DiplomaOutputService() => EnsureFontResolver();
+
+    public bool HasSessionPreferencesOverride(string printerName) =>
+        !string.IsNullOrWhiteSpace(printerName) && _sessionDevModes.ContainsKey(printerName);
+
+    public bool OpenPrinterPreferencesDialog(IntPtr ownerHwnd, string printerName)
+    {
+        if (string.IsNullOrWhiteSpace(printerName)) return false;
+        _sessionDevModes.TryGetValue(printerName, out var current);
+        var updated = NativeWindowsPrinterService.ShowPrinterPreferencesDialog(ownerHwnd, printerName, current);
+        if (updated == null) return false;
+        _sessionDevModes[printerName] = updated;
+        return true;
+    }
+
+    public void ClearSessionPreferencesOverride(string? printerName = null)
+    {
+        if (string.IsNullOrWhiteSpace(printerName)) _sessionDevModes.Clear();
+        else _sessionDevModes.Remove(printerName);
+    }
+
+    public string GetActivePrinterPreferencesSummary(string printerName)
+    {
+        if (string.IsNullOrWhiteSpace(printerName))
+            return "Selecione uma impressora";
+        _sessionDevModes.TryGetValue(printerName, out var ov);
+        return NativeWindowsPrinterService.DescribeActivePreferences(printerName, ov);
+    }
 
     private static void EnsureFontResolver()
     {
@@ -262,87 +290,29 @@ public class DiplomaOutputService
         return page;
     }
 
-    public void PrintFrontBatch(IReadOnlyList<DiplomaRecord> alunos, AppSettings cfg, string printerName, string jobTitle)
+    public bool PrintFrontBatch(IReadOnlyList<DiplomaRecord> alunos, AppSettings cfg, string printerName, string jobTitle)
     {
-        if (alunos.Count == 0) return;
+        if (alunos.Count == 0) return true;
+        _sessionDevModes.TryGetValue(printerName, out var devModeOverride);
 
-        using var pd = CreateConfiguredPrintDocument(printerName, jobTitle);
-        int currentIndex = 0;
-
-        pd.PrintPage += (_, e) =>
-        {
-            if (e.Graphics == null) return;
-            PreparePrintGraphics(e);
-            DiplomaLayoutPainter.DrawFront(new GdiDiplomaCanvas(e.Graphics), alunos[currentIndex], cfg, showGuides: false);
-            currentIndex++;
-            e.HasMorePages = currentIndex < alunos.Count;
-        };
-
-        pd.Print();
+        return NativeWindowsPrinterService.PrintPagesNative(
+            printerName,
+            jobTitle,
+            alunos.Count,
+            devModeOverride,
+            (graphics, pageIndex) => DiplomaLayoutPainter.DrawFront(new GdiDiplomaCanvas(graphics), alunos[pageIndex], cfg, showGuides: false));
     }
 
-    public void PrintVerso(CourseMapping curso, AppSettings cfg, string printerName, int copies)
+    public bool PrintVerso(CourseMapping curso, AppSettings cfg, string printerName, int copies)
     {
         int totalPages = Math.Max(1, copies);
-        using var pd = CreateConfiguredPrintDocument(printerName, $"Verso Diploma - {curso.VersoCursoTitulo} x{totalPages}");
-        int printed = 0;
+        _sessionDevModes.TryGetValue(printerName, out var devModeOverride);
 
-        pd.PrintPage += (_, e) =>
-        {
-            if (e.Graphics == null) return;
-            PreparePrintGraphics(e);
-            DiplomaLayoutPainter.DrawVerso(new GdiDiplomaCanvas(e.Graphics), curso, cfg, showGuides: false);
-            printed++;
-            e.HasMorePages = printed < totalPages;
-        };
-
-        pd.Print();
-    }
-
-    private static PrintDocument CreateConfiguredPrintDocument(string printerName, string documentName)
-    {
-        var pd = new PrintDocument
-        {
-            DocumentName = documentName,
-            OriginAtMargins = false,
-            PrintController = new StandardPrintController()
-        };
-
-        if (!string.IsNullOrWhiteSpace(printerName))
-            pd.PrinterSettings.PrinterName = printerName;
-
-        PaperSize? matchedPaper = null;
-        try
-        {
-            foreach (PaperSize ps in pd.PrinterSettings.PaperSizes)
-            {
-                bool matchNormal = Math.Abs(ps.Width - 843) <= 15 && Math.Abs(ps.Height - 1260) <= 15;
-                bool matchSwapped = Math.Abs(ps.Width - 1260) <= 15 && Math.Abs(ps.Height - 843) <= 15;
-                if (matchNormal || matchSwapped) { matchedPaper = ps; break; }
-            }
-        }
-        catch { }
-
-        pd.DefaultPageSettings.PaperSize = matchedPaper ?? new PaperSize("Diploma 32x21.4cm", 843, 1260);
-        pd.DefaultPageSettings.Landscape = true;
-        pd.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
-
-        pd.QueryPageSettings += (_, e) =>
-        {
-            e.PageSettings.PaperSize = pd.DefaultPageSettings.PaperSize;
-            e.PageSettings.Landscape = true;
-            e.PageSettings.Margins = new Margins(0, 0, 0, 0);
-        };
-
-        return pd;
-    }
-
-    private static void PreparePrintGraphics(PrintPageEventArgs e)
-    {
-        if (e.Graphics == null) return;
-        e.Graphics.PageUnit = GraphicsUnit.Millimeter;
-        float hardXmm = e.PageSettings.HardMarginX * 0.254f;
-        float hardYmm = e.PageSettings.HardMarginY * 0.254f;
-        e.Graphics.TranslateTransform(-hardXmm, -hardYmm);
+        return NativeWindowsPrinterService.PrintPagesNative(
+            printerName,
+            $"Verso Diploma - {curso.VersoCursoTitulo} x{totalPages}",
+            totalPages,
+            devModeOverride,
+            (graphics, _) => DiplomaLayoutPainter.DrawVerso(new GdiDiplomaCanvas(graphics), curso, cfg, showGuides: false));
     }
 }
