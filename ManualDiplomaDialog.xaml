@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cadastro Manual de Aluno — Gerador de Diplomas"
         Icon="Assets/app_icon.ico"
-        Width="900" Height="690"
-        MinWidth="820" MinHeight="620"
+        Width="880" Height="640"
+        MinWidth="740" MinHeight="500"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="16">

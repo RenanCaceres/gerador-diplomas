@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitWindowToWorkArea();
         _jacad = new JacadApiService(_settingsService);
         _historyDb = new HistoryDatabaseService(_settingsService);
         _organizer = new DiplomaFolderOrganizerService(_historyDb);
@@ -50,6 +51,27 @@ public partial class MainWindow : Window
         LstLote.ItemsSource = _lote;
         IcGruposImpressao.ItemsSource = _printGroups;
         LstCursosConfig.ItemsSource = _coursesConfigObs;
+    }
+
+    private void FitWindowToWorkArea()
+    {
+        var wa = SystemParameters.WorkArea;
+        if (wa.Width <= 0 || wa.Height <= 0) return;
+
+        MinWidth = Math.Min(900, Math.Max(640, wa.Width - 24));
+        MinHeight = Math.Min(540, Math.Max(460, wa.Height - 24));
+
+        Width = Math.Min(1340, Math.Max(MinWidth, wa.Width - 32));
+        Height = Math.Min(840, Math.Max(MinHeight, wa.Height - 32));
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = wa.Left + Math.Max(0, (wa.Width - Width) / 2.0);
+        Top = wa.Top + Math.Max(0, (wa.Height - Height) / 2.0);
+
+        // Em telas compactas ou com escala DPI alta (ex.: 1366×768 ou 1080p @ 150%), abre maximizado
+        // mantendo a barra de título (Minimizar / Restaurar / Fechar) e a barra de tarefas 100% visíveis
+        if (wa.Width <= 1360 || wa.Height <= 760)
+            WindowState = WindowState.Maximized;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)

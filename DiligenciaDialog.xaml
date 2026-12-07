@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Diligência — Editar Dados e Enviar Correção"
         Icon="Assets/app_icon.ico"
-        Width="980" Height="740"
-        MinWidth="860" MinHeight="640"
+        Width="940" Height="650"
+        MinWidth="760" MinHeight="500"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="16">

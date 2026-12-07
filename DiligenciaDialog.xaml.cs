@@ -23,6 +23,14 @@ public partial class DiligenciaDialog : Window
     public DiligenciaDialog(HistoryEntry original, JacadApiService jacad, AppSettings settings)
     {
         InitializeComponent();
+        var wa = SystemParameters.WorkArea;
+        if (wa.Width > 0 && wa.Height > 0)
+        {
+            MinWidth = Math.Min(MinWidth, wa.Width - 24);
+            MinHeight = Math.Min(MinHeight, wa.Height - 24);
+            Width = Math.Min(Width, wa.Width - 24);
+            Height = Math.Min(Height, wa.Height - 24);
+        }
         _original = original;
         _jacad = jacad;
         _settings = settings;

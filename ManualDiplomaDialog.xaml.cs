@@ -27,6 +27,14 @@ public partial class ManualDiplomaDialog : Window
     public ManualDiplomaDialog(AppSettings settings, string defaultProtocolo, bool apiOffline, string? initialName = null)
     {
         InitializeComponent();
+        var wa = SystemParameters.WorkArea;
+        if (wa.Width > 0 && wa.Height > 0)
+        {
+            MinWidth = Math.Min(MinWidth, wa.Width - 24);
+            MinHeight = Math.Min(MinHeight, wa.Height - 24);
+            Width = Math.Min(Width, wa.Width - 24);
+            Height = Math.Min(Height, wa.Height - 24);
+        }
         _settings = settings;
         _apiOffline = apiOffline;
 

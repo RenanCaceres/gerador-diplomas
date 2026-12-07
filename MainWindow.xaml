@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Gerador de Diplomas"
         Icon="Assets/app_icon.ico"
-        Width="1380" Height="880"
-        MinWidth="1140" MinHeight="730"
+        Width="1220" Height="700"
+        MinWidth="900" MinHeight="540"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
         Loaded="Window_Loaded">

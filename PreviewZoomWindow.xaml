@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Pré-visualização do Diploma (32,00 × 21,40 cm)"
         Icon="Assets/app_icon.ico"
-        Width="1120" Height="780"
+        Width="1060" Height="650"
+        MinWidth="720" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         Background="#1E293B">
     <Grid Margin="16">
